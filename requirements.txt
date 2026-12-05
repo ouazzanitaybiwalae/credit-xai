@@ -13,3 +13,4 @@ pytest
 httpx
 ruff
 anthropic
+lightgbm==4.7.0

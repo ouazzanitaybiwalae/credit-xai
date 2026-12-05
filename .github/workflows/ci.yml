@@ -16,6 +16,7 @@ jobs:
       - run: python -m scripts.simulate_traffic --n 100 --drift
       - run: python -m monitoring.drift_report --from-logs
       - run: python -m monitoring.fairness_report
+      - run: python -m scripts.compare_models
       - uses: actions/upload-artifact@v4
         with:
           name: xai-reports
@@ -24,3 +25,4 @@ jobs:
             monitoring/evidently_report.html
             shap_summary.png
             monitoring/fairness_table.csv
+            monitoring/model_comparison.csv
