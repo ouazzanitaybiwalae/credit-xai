@@ -1,0 +1,15 @@
+xgboost
+shap
+mlflow
+fastapi
+uvicorn
+scikit-learn
+pandas<3
+numpy
+joblib
+matplotlib
+evidently
+pytest
+httpx
+ruff
+anthropic
