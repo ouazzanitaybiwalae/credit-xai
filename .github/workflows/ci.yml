@@ -8,8 +8,17 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+          cache: pip
       - run: pip install -r requirements.txt
       - run: ruff check .
-      - run: python train.py          # produit artifacts/
-      - run: pytest -v                # inclut la validation des explications SHAP
-      - run: python -m monitoring.drift_report
+      - run: python train.py
+      - run: pytest -v
+      - run: python -m scripts.simulate_traffic --n 100 --drift
+      - run: python -m monitoring.drift_report --from-logs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xai-reports
+          path: |
+            monitoring/drift_table.csv
+            monitoring/evidently_report.html
+            shap_summary.png

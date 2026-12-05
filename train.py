@@ -63,12 +63,24 @@ def main():
             json.dump(imp.index.tolist(), f)
         mlflow.log_artifacts("artifacts", artifact_path="bundle")
 
-        # Modèle + explainer versionnés dans MLflow
-        mlflow.xgboost.log_model(model, "model",
-                                 registered_model_name="credit-risk")
-        mlflow.shap.log_explainer(explainer, "explainer")
+                # Modèle versionné dans le registry + alias "champion" (consommé par l'API)
+        info = mlflow.xgboost.log_model(model, "model",
+                                        registered_model_name="credit-risk")
+        version = str(info.registered_model_version)
+        mlflow.MlflowClient().set_registered_model_alias(
+            "credit-risk", "champion", version)
 
-        print(f"AUC: {auc:.3f} | run: {run.info.run_id}")
+        # Explainer au format natif mlflow.shap (le rechargement peut échouer selon
+        # les versions de shap/mlflow : le bundle joblib est la copie fiable)
+        try:
+            mlflow.shap.log_explainer(explainer, "explainer")
+        except Exception as e:
+            print("mlflow.shap.log_explainer a échoué :", e)
+
+        with open("artifacts/run_info.json", "w") as f:
+            json.dump({"run_id": run.info.run_id, "model_version": version}, f)
+
+        print(f"AUC: {auc:.3f} | run: {run.info.run_id} | version: {version}")
         print("Top 5 variables:", imp.index[:5].tolist())
 
 

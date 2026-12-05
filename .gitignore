@@ -6,3 +6,5 @@ mlruns/
 artifacts/
 .pytest_cache/
 .ruff_cache/
+logs/
+.vscode/

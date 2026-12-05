@@ -2,6 +2,10 @@
 
 Usage : python -m monitoring.drift_report
 """
+import argparse
+import json
+import os
+
 import joblib
 import numpy as np
 import pandas as pd
@@ -14,16 +18,31 @@ def flag(v):
     return "DÉRIVE" if v > 0.25 else "surveiller" if v > 0.1 else "ok"
 
 
-def main():
-    explainer = joblib.load("artifacts/explainer.joblib")
-    X_ref = pd.read_csv("artifacts/X_ref.csv")
-    sv_ref = np.load("artifacts/shap_ref.npy")
-
+def production_data(X_ref, explainer, from_logs):
+    if from_logs:
+        path = os.environ.get("PREDICTION_LOG", "logs/predictions.jsonl")
+        rows = [json.loads(line) for line in open(path)]
+        if len(rows) < 30:
+            raise SystemExit(f"Seulement {len(rows)} prédictions loguées (minimum 30).")
+        X_prod = pd.DataFrame([r["x"] for r in rows], columns=X_ref.columns)
+        return X_prod, np.array([r["shap"] for r in rows])
     # Production simulée : montants et durées en hausse (contexte de récession)
     X_prod = X_ref.copy()
     X_prod["credit_amount"] = X_prod["credit_amount"] * 1.6
     X_prod["duration"] = X_prod["duration"] + 12
-    sv_prod = explainer.shap_values(X_prod)
+    return X_prod, explainer.shap_values(X_prod)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--from-logs", action="store_true")
+    ap.add_argument("--fail-on-drift", action="store_true")
+    args = ap.parse_args()
+
+    explainer = joblib.load("artifacts/explainer.joblib")
+    X_ref = pd.read_csv("artifacts/X_ref.csv")
+    sv_ref = np.load("artifacts/shap_ref.npy")
+    X_prod, sv_prod = production_data(X_ref, explainer, args.from_logs)
 
     rows = []
     for i, c in enumerate(X_ref.columns):
@@ -54,6 +73,9 @@ def main():
             current_data=cur_df, reference_data=ref_df
         ).save_html("monitoring/evidently_report.html")
     print("Rapport : monitoring/evidently_report.html")
+    
+    if args.fail_on_drift and (df["status_shap"] == "DÉRIVE").any():
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":
