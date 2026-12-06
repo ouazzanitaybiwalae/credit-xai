@@ -179,8 +179,10 @@ def mlflow_info():
                                         max_results=1)[0].info.run_id
         run = client.get_run(run_id)
         names = {a.path for a in client.list_artifacts(run_id)}
-        explainer_files = [a.path for a in client.list_artifacts(run_id, "explainer")] \
-            if "explainer" in names else []
+        try:  # même vérification que tests/test_mlflow_registry.py
+            explainer_files = [a.path for a in client.list_artifacts(run_id, "explainer")]
+        except Exception:
+            explainer_files = []
         return {
             "run_id": run_id,
             "auc": run.data.metrics.get("auc"),
